@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StudyAI Video Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  </head>
+  <body>
+    <div class="page-bg page-bg-one"></div>
+    <div class="page-bg page-bg-two"></div>
+
+    <main class="page-shell">
+      <section class="hero-card">
+        <div class="hero-copy">
+          <div class="eyebrow">Multimodale Lern-KI</div>
+          <h1>Aus Bildern, PDFs und Text wird ein Lernvideo, das man wirklich verstehen kann.</h1>
+          <p>
+            Die KI liest deine Unterlagen, ordnet sie wie ein Tutor, erzeugt Lernkarten mit Stick-Figure-Animationen und liefert dir am Ende eine MP4 zum Herunterladen.
+          </p>
+          <p>
+            Alles lokal: keine OpenAI- oder Claude-Cloud-API.
+          </p>
+          <div class="hero-points">
+            <span>Bild-, PDF- und Textmodus</span>
+            <span>Study-Flix Stil mit Kapitelkarten</span>
+            <span>Downloadbare MP4</span>
+          </div>
+        </div>
+        <div class="hero-panel">
+          <div class="hero-panel-title">So arbeitet die KI</div>
+          <ol>
+            <li>Material lesen und optional Internetquellen laden</li>
+            <li>Verstehen, clustern und Lernpfad bauen</li>
+            <li>Storyboard, Audio und Video exportieren</li>
+          </ol>
+          <div class="hero-stat-grid">
+            <div>
+              <strong>1</strong>
+              <span>Workflow</span>
+            </div>
+            <div>
+              <strong>3</strong>
+              <span>Eingabemodi</span>
+            </div>
+            <div>
+              <strong>MP4</strong>
+              <span>Download</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="content-grid">
+        <section class="panel chat-panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-kicker">Assistent</div>
+              <h2>Dein Study Coach</h2>
+            </div>
+            <div class="live-pill">Online</div>
+          </div>
+          <div class="chat-window" id="chat-window">
+            <article class="msg bot">Lade Lernmaterial hoch oder sende Text. Ich erstelle daraus eine strukturierte Zusammenfassung und ein Video im Lernstil.</article>
+          </div>
+        </section>
+
+        <section class="panel form-panel">
+          <div class="panel-head compact">
+            <div>
+              <div class="panel-kicker">Studio</div>
+              <h2>Material vorbereiten</h2>
+            </div>
+          </div>
+
+          <form id="generator-form" class="generator-form">
+            <div class="field-row three-up">
+              <label class="field">
+                <span>Modus</span>
+                <select id="input_mode" name="input_mode">
+                  <option value="materials">Dateien hochladen</option>
+                  <option value="text">Text eingeben</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Lernlänge</span>
+                <select id="mode" name="mode">
+                  <option value="kurz">Kurz</option>
+                  <option value="mittel" selected>Mittel</option>
+                  <option value="lang">Lang</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>KI-Engine</span>
+                <input type="text" value="Lokal (Ollama)" readonly />
+              </label>
+            </div>
+
+            <div class="field-row two-up">
+              <label class="field">
+                <span>Thema</span>
+                <input id="title" type="text" name="title" placeholder="z.B. Zellbiologie, Thermodynamik, Statistik" />
+              </label>
+              <label class="field">
+                <span>Lernziel</span>
+                <input id="goal" type="text" name="goal" placeholder="z.B. sicher erklären und auf Aufgaben anwenden" />
+              </label>
+            </div>
+
+            <div class="field-row one-up">
+              <label class="field full-width">
+                <span>Internetquellen (optional, eine URL pro Zeile)</span>
+                <textarea id="web_urls" name="web_urls" rows="4" placeholder="https://de.wikipedia.org/wiki/Fotosynthese&#10;https://..."></textarea>
+              </label>
+            </div>
+
+            <div id="materials-field" class="upload-card">
+              <input id="materials" type="file" name="materials" multiple accept="image/png,image/jpeg,image/webp,image/bmp,image/tiff,application/pdf,text/plain,text/markdown,.docx" />
+              <label for="materials" class="dropzone">
+                <strong>Dateien ablegen oder auswählen</strong>
+                <span>Bilder, PDFs, TXT, MD und DOCX werden gelesen. Bilder gehen direkt in die lokale Vision-KI.</span>
+              </label>
+              <div id="file-list" class="file-list"></div>
+            </div>
+
+            <div id="text-field-row" class="text-card hidden">
+              <label class="field full-width">
+                <span>Lerntext</span>
+                <textarea id="source_text" name="source_text" rows="9" placeholder="Füge hier dein Skript, Kapitel oder Notizen ein. Die KI baut daraus Zusammenfassung, Lernkarten und Video."></textarea>
+              </label>
+            </div>
+
+            <div class="status-box">
+              <p class="hint" id="upload-status">Bereit. Lade Materialien hoch oder wechsle in den Textmodus.</p>
+              <div class="progress-shell">
+                <div class="progress-bar" id="progress-bar"></div>
+              </div>
+            </div>
+
+            <button id="submit-btn" type="submit">Lernvideo erstellen</button>
+          </form>
+        </section>
+      </section>
+
+      <section id="result" class="result-panel hidden">
+        <div class="panel-head compact">
+          <div>
+            <div class="panel-kicker">Ergebnis</div>
+            <h2>Video, Download und Lernroute</h2>
+          </div>
+        </div>
+        <div class="result-grid">
+          <div class="video-card">
+            <video id="preview" controls></video>
+            <a id="download-link" class="download" href="#">MP4 herunterladen</a>
+          </div>
+          <div class="summary-card">
+            <h3>Analyse</h3>
+            <p id="source-summary">Noch keine Analyse vorhanden.</p>
+            <h3>Lernroute</h3>
+            <ul id="slides"></ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const form = document.getElementById("generator-form");
+      const chatWindow = document.getElementById("chat-window");
+      const resultBox = document.getElementById("result");
+      const preview = document.getElementById("preview");
+      const downloadLink = document.getElementById("download-link");
+      const slidesList = document.getElementById("slides");
+      const submitBtn = document.getElementById("submit-btn");
+      const uploadStatus = document.getElementById("upload-status");
+      const progressBar = document.getElementById("progress-bar");
+      const sourceSummary = document.getElementById("source-summary");
+
+      const materialsInput = document.getElementById("materials");
+      const inputModeInput = document.getElementById("input_mode");
+      const sourceTextInput = document.getElementById("source_text");
+      const textFieldRow = document.getElementById("text-field-row");
+      const materialsField = document.getElementById("materials-field");
+      const titleInput = document.getElementById("title");
+      const goalInput = document.getElementById("goal");
+      const webUrlsInput = document.getElementById("web_urls");
+
+      const MAX_UPLOAD_MB = 250;
+      const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
+      const PROXY_SAFE_UPLOAD_BYTES = 950 * 1024;
+      const COMPRESS_MAX_DIMENSION = 1400;
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) {
+          return `${bytes} B`;
+        }
+        if (bytes < 1024 * 1024) {
+          return `${(bytes / 1024).toFixed(1)} KB`;
+        }
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function addMessage(role, message) {
+        const bubble = document.createElement("article");
+        bubble.className = `msg ${role}`;
+        bubble.textContent = message;
+        chatWindow.appendChild(bubble);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+      }
+
+      function updateProgress(value, label) {
+        const clamped = Math.max(0, Math.min(100, value));
+        progressBar.style.width = `${clamped}%`;
+        if (label) {
+          uploadStatus.textContent = label;
+        }
+      }
+
+      function updateUploadStatus() {
+        if (inputModeInput.value === "text") {
+          uploadStatus.textContent = "Textmodus aktiv: Mindestens 80 Zeichen eingeben. Keine Dateien nötig.";
+          updateProgress(0, uploadStatus.textContent);
+          return true;
+        }
+
+        const files = Array.from(materialsInput.files || []);
+        const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+
+        if (files.length === 0) {
+          uploadStatus.textContent = `Maximal ${MAX_UPLOAD_MB} MB gesamt pro Upload. Dateien werden vor dem Start geprüft.`;
+          updateProgress(0, uploadStatus.textContent);
+          return true;
+        }
+
+        const message = `${files.length} Dateien ausgewählt, gesamt ${formatBytes(totalBytes)}.`;
+
+        if (totalBytes > MAX_UPLOAD_BYTES) {
+          uploadStatus.textContent = `${message} Zu groß: bitte unter ${MAX_UPLOAD_MB} MB bleiben.`;
+          uploadStatus.style.color = "#ffb3b3";
+          updateProgress(0, uploadStatus.textContent);
+          return false;
+        }
+
+        uploadStatus.textContent = `${message} Upload ist im erlaubten Bereich.`;
+        uploadStatus.style.color = "#b7f0c7";
+        return true;
+      }
+
+      function syncInputMode(announce = true) {
+        const mode = inputModeInput.value;
+        if (mode === "text") {
+          textFieldRow.classList.remove("hidden");
+          materialsField.classList.add("hidden");
+          materialsInput.required = false;
+          if (announce) {
+            addMessage("bot", "Textmodus aktiv. Füge dein Kapitel oder Skript ein, ich baue daraus Lernkarten und ein Video.");
+          }
+        } else {
+          textFieldRow.classList.add("hidden");
+          materialsField.classList.remove("hidden");
+          materialsInput.required = true;
+          if (announce) {
+            addMessage("bot", "Dateimodus aktiv. Lade Bilder, PDFs oder Dokumente hoch, ich lese alles ein und strukturiere es.");
+          }
+        }
+        updateUploadStatus();
+      }
+
+      async function imageFileToJpegBlob(file, maxDimension, quality) {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+
+        const img = await new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => resolve(image);
+          image.onerror = reject;
+          image.src = dataUrl;
+        });
+
+        const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
+        const targetWidth = Math.max(1, Math.round(img.width * scale));
+        const targetHeight = Math.max(1, Math.round(img.height * scale));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+        const blob = await new Promise((resolve) => {
+          canvas.toBlob((result) => resolve(result), "image/jpeg", quality);
+        });
+
+        if (!blob) {
+          throw new Error("Bild konnte nicht komprimiert werden");
+        }
+        return blob;
+      }
+
+      async function prepareUploadFiles(files) {
+        if (files.length === 0) {
+          return [];
+        }
+
+        let quality = 0.82;
+        let maxDimension = COMPRESS_MAX_DIMENSION;
+        let prepared = [];
+
+        for (let attempt = 0; attempt < 6; attempt += 1) {
+          prepared = [];
+          for (const file of files) {
+            const isImage = file.type.startsWith("image/");
+            if (!isImage) {
+              prepared.push(file);
+              continue;
+            }
+            const blob = await imageFileToJpegBlob(file, maxDimension, quality);
+            const safeName = (file.name || "seite.jpg").replace(/\.[^.]+$/, "") + ".jpg";
+            prepared.push(new File([blob], safeName, { type: "image/jpeg" }));
+          }
+
+          const totalPreparedBytes = prepared.reduce((sum, file) => sum + file.size, 0);
+          if (totalPreparedBytes <= PROXY_SAFE_UPLOAD_BYTES) {
+            return prepared;
+          }
+
+          quality = Math.max(0.42, quality - 0.08);
+          maxDimension = Math.max(900, Math.round(maxDimension * 0.86));
+        }
+
+        return prepared;
+      }
+
+      async function pollJobStatus(statusUrl) {
+        let attempts = 0;
+        while (attempts < 240) {
+          attempts += 1;
+          const response = await fetch(statusUrl, { method: "GET" });
+          const text = await response.text();
+          let payload = {};
+          try {
+            payload = text ? JSON.parse(text) : {};
+          } catch {
+            payload = { error: `Ungültige Statusantwort (${response.status})` };
+          }
+
+          if (!response.ok) {
+            throw new Error(payload?.error || `Statusabfrage fehlgeschlagen (${response.status})`);
+          }
+
+          const progress = Number(payload?.progress ?? 0);
+          const message = payload?.message || "Verarbeitung läuft";
+          updateProgress(progress, `Fortschritt: ${Math.min(100, Math.max(0, progress))}% - ${message}`);
+
+          if (payload?.status === "completed") {
+            return payload;
+          }
+          if (payload?.status === "failed") {
+            throw new Error(payload?.error || "Verarbeitung fehlgeschlagen");
+          }
+
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+        }
+
+        throw new Error("Zeitüberschreitung: Verarbeitung dauert zu lange");
+      }
+
+      function renderFileList(files) {
+        const fileList = document.getElementById("file-list");
+        fileList.innerHTML = "";
+        if (!files.length) {
+          fileList.textContent = "Noch keine Datei gewählt.";
+          return;
+        }
+
+        files.forEach((file) => {
+          const item = document.createElement("div");
+          item.className = "file-pill";
+          item.textContent = `${file.name} · ${formatBytes(file.size)}`;
+          fileList.appendChild(item);
+        });
+      }
+
+      materialsInput.addEventListener("change", () => {
+        const files = Array.from(materialsInput.files || []);
+        renderFileList(files);
+        if (files.length > 0 && inputModeInput.value === "materials") {
+          addMessage("user", `Ich habe ${files.length} Dateien hochgeladen.`);
+          addMessage("bot", "Perfekt. Ich lese die Inhalte ein, extrahiere den Kern und baue daraus den Lernpfad.");
+        }
+        updateUploadStatus();
+      });
+
+      inputModeInput.addEventListener("change", () => syncInputMode(true));
+
+      sourceTextInput.addEventListener("blur", () => {
+        if (inputModeInput.value === "text" && sourceTextInput.value.trim().length > 0) {
+          addMessage("user", `Ich sende Text mit ${sourceTextInput.value.trim().length} Zeichen.`);
+        }
+      });
+
+      titleInput.addEventListener("blur", () => {
+        if (titleInput.value.trim()) {
+          addMessage("user", `Thema: ${titleInput.value.trim()}`);
+        }
+      });
+
+      goalInput.addEventListener("blur", () => {
+        if (goalInput.value.trim()) {
+          addMessage("user", `Lernziel: ${goalInput.value.trim()}`);
+        }
+      });
+
+      webUrlsInput.addEventListener("blur", () => {
+        const urls = webUrlsInput.value
+          .split("\n")
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0);
+        if (urls.length > 0) {
+          addMessage("user", `Ich nutze ${urls.length} Internetquellen als Zusatzwissen.`);
+        }
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!updateUploadStatus()) {
+          addMessage("bot", `Die Upload-Größe liegt über ${MAX_UPLOAD_MB} MB. Bitte kleinere Dateien wählen oder weniger Seiten hochladen.`);
+          return;
+        }
+
+        resultBox.classList.add("hidden");
+        submitBtn.disabled = true;
+        addMessage("bot", "Ich erstelle jetzt dein Lernvideo. Die KI liest, verdichtet und rendert im Hintergrund.");
+
+        try {
+          const mode = inputModeInput.value;
+          const originalFiles = Array.from(materialsInput.files || []);
+          const inputText = sourceTextInput.value.trim();
+
+          if (mode === "materials" && originalFiles.length === 0) {
+            throw new Error("Bitte zuerst mindestens eine Datei auswählen.");
+          }
+          if (mode === "text" && inputText.length < 80) {
+            throw new Error("Bitte gib im Textmodus mindestens 80 Zeichen ein.");
+          }
+
+          let preparedFiles = [];
+          if (mode === "materials") {
+            addMessage("bot", "Ich bereite die Dateien für den Upload vor...");
+            preparedFiles = await prepareUploadFiles(originalFiles);
+            const preparedBytes = preparedFiles.reduce((sum, file) => sum + file.size, 0);
+
+            if (preparedBytes > PROXY_SAFE_UPLOAD_BYTES) {
+              throw new Error("Die Dateien sind für den Upload weiterhin zu groß. Bitte weniger Seiten oder kleinere Bilder wählen.");
+            }
+
+            updateProgress(8, `Upload vorbereitet: ${preparedFiles.length} Dateien, gesamt ${formatBytes(preparedBytes)}.`);
+            uploadStatus.style.color = "#b7f0c7";
+          } else {
+            updateProgress(8, `Text vorbereitet: ${inputText.length} Zeichen.`);
+            uploadStatus.style.color = "#b7f0c7";
+          }
+
+          const data = new FormData();
+          data.append("input_mode", mode);
+          data.append("title", titleInput.value || "");
+          data.append("goal", goalInput.value || "");
+          data.append("mode", document.getElementById("mode").value || "mittel");
+          data.append("web_urls", webUrlsInput.value || "");
+
+          if (mode === "text") {
+            data.append("source_text", inputText);
+          } else {
+            for (const file of preparedFiles) {
+              data.append("materials", file, file.name);
+            }
+          }
+
+          const response = await fetch("/api/generate", {
+            method: "POST",
+            body: data,
+          });
+
+          const contentType = response.headers.get("content-type") || "";
+          const responseText = await response.text();
+          let payload = null;
+
+          if (contentType.includes("application/json")) {
+            try {
+              payload = JSON.parse(responseText);
+            } catch {
+              throw new Error(`Server-Fehler (${response.status}): Ungültige JSON-Antwort`);
+            }
+          } else {
+            payload = {
+              error: responseText?.trim() || `Server-Fehler (${response.status}): Ungültige Antwort vom Server`,
+            };
+          }
+
+          if (!response.ok) {
+            throw new Error(payload?.error || `Fehler ${response.status}: Unbekannter Fehler`);
+          }
+
+          if (payload?.jobId && payload?.statusUrl) {
+            addMessage("bot", "Verarbeitung gestartet. Ich zeige dir den Fortschritt.");
+            payload = await pollJobStatus(payload.statusUrl);
+          }
+
+          if (!payload?.downloadUrl) {
+            throw new Error("Ungültige Server-Antwort: Download-URL fehlt");
+          }
+
+          preview.src = payload.downloadUrl;
+          downloadLink.href = payload.downloadUrl;
+          slidesList.innerHTML = "";
+
+          if (payload?.sourceSummary) {
+            const summary = payload.sourceSummary;
+            sourceSummary.textContent = `${summary.fileCount} Dateien verarbeitet, ${summary.sourceCounts.images} Bilder, ${summary.sourceCounts.documents} Dokumente, ${summary.sourceCounts.text} Textdateien, ${summary.webSources || 0} Webquellen, ${summary.textCharacters} Zeichen Text.`;
+          } else {
+            sourceSummary.textContent = "Die KI hat Material verarbeitet und daraus ein Lernvideo erstellt.";
+          }
+
+          if (Array.isArray(payload.slides)) {
+            payload.slides.forEach((slide) => {
+              const li = document.createElement("li");
+              const bullets = Array.isArray(slide?.bullets) && slide.bullets.length > 0 ? ` · ${slide.bullets.join(" | ")}` : "";
+              li.textContent = slide?.title ? `${slide.title}: ${slide.body || ""}${bullets}` : "Unbekannte Folie";
+              slidesList.appendChild(li);
+            });
+          }
+
+          resultBox.classList.remove("hidden");
+          updateProgress(100, "Fertig. Video erstellt und Download bereit.");
+          addMessage("bot", "Fertig. Das Video kann jetzt angesehen und als MP4 geladen werden.");
+        } catch (error) {
+          addMessage("bot", `Fehler: ${error?.message || String(error)}`);
+          updateProgress(0, "Verarbeitung abgebrochen.");
+          console.error("Full error:", error);
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      renderFileList([]);
+      syncInputMode(false);
+      updateProgress(0, uploadStatus.textContent);
+    </script>
+  </body>
+</html>

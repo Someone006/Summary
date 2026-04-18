@@ -1,0 +1,11 @@
+Flask==3.0.3
+Pillow==10.4.0
+moviepy==1.0.3
+gTTS==2.5.1
+python-dotenv==1.0.1
+pyttsx3==2.90
+edge-tts==6.1.19
+pypdf>=5.0.0
+python-docx>=1.1.2
+requests>=2.32.0
+beautifulsoup4>=4.12.3
