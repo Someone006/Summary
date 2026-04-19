@@ -11,6 +11,7 @@ from typing import Optional
 from gtts import gTTS
 from moviepy.editor import AudioFileClip, CompositeVideoClip, ImageClip, VideoFileClip, concatenate_videoclips, vfx
 from PIL import Image, ImageDraw, ImageFont
+from proglog import ProgressBarLogger
 
 try:
     import pyttsx3
@@ -48,6 +49,24 @@ TYPE_ACCENTS = {
 
 CARD_BG = (13, 18, 28, 235)
 CARD_EDGE = (244, 240, 229, 210)
+
+
+class _RenderProgressLogger(ProgressBarLogger):
+    def __init__(self, progress_callback):
+        super().__init__()
+        self._progress_callback = progress_callback
+
+    def bars_callback(self, bar, attr, value, old_value=None):
+        super().bars_callback(bar, attr, value, old_value)
+        if not self._progress_callback:
+            return
+        if bar != "t" or attr != "index":
+            return
+
+        total = int((self.bars.get("t") or {}).get("total") or 0)
+        current = int(value or 0)
+        if total > 0:
+            self._progress_callback("encoding", current, total)
 
 
 def _pick_probe(path: Path) -> tuple[float, int]:
@@ -431,6 +450,7 @@ def build_summary_video(
     output_video: Path,
     workspace: Path,
     source_images: Optional[list[Path]] = None,
+    progress_callback=None,
 ) -> None:
     temp_output = output_video.with_suffix(".tmp.mp4")
     clips = []
@@ -461,6 +481,8 @@ def build_summary_video(
                 print(f"[WARNING] Audio generation failed for slide {index + 1}, using silent fallback")
                 clips.append(clip)
                 estimated_durations.append(base_duration)
+                if progress_callback:
+                    progress_callback("slides", index + 1, len(outline))
                 continue
 
             audio_clip = AudioFileClip(str(audio_path))
@@ -468,6 +490,8 @@ def build_summary_video(
             estimated_durations.append(audio_duration)
             clip = clip.set_audio(audio_clip).set_duration(audio_duration)
             clips.append(clip)
+            if progress_callback:
+                progress_callback("slides", index + 1, len(outline))
         except Exception as exc:
             print(f"[ERROR] Building slide {index + 1} failed: {exc}")
             raise
@@ -488,6 +512,7 @@ def build_summary_video(
 
     try:
         final = concatenate_videoclips(clips, method="compose", padding=-0.18)
+        logger = _RenderProgressLogger(progress_callback) if progress_callback else None
         final.write_videofile(
             str(temp_output),
             codec="libx264",
@@ -496,7 +521,7 @@ def build_summary_video(
             threads=4,
             preset="ultrafast",
             verbose=False,
-            logger=None,
+            logger=logger,
         )
 
         final.close()
@@ -515,6 +540,8 @@ def build_summary_video(
                 temp_output.unlink(missing_ok=True)
             raise RuntimeError(f"Erstellte MP4 konnte nicht validiert werden: {validation_error}")
 
+        if progress_callback:
+            progress_callback("finalizing", 1, 1)
         temp_output.replace(output_video)
     except Exception as exc:
         if temp_output.exists():

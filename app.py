@@ -70,6 +70,24 @@ def _process_job(
     job_output_dir: Path,
 ) -> None:
     try:
+        def _render_progress_callback(phase: str, current: int, total: int) -> None:
+            total_safe = max(1, int(total or 1))
+            current_safe = max(0, min(int(current or 0), total_safe))
+
+            if phase == "slides":
+                progress = 72 + int((current_safe / total_safe) * 18)
+                message = f"Video wird vorbereitet ({current_safe}/{total_safe})"
+            elif phase == "encoding":
+                progress = 90 + int((current_safe / total_safe) * 9)
+                message = f"Video wird exportiert ({current_safe}/{total_safe})"
+            elif phase == "finalizing":
+                progress = 99
+                message = "Video wird finalisiert"
+            else:
+                return
+
+            _set_job(job_id, progress=min(99, max(72, progress)), message=message)
+
         _set_job(job_id, status="running", progress=12, message="Material wird gelesen")
 
         source_texts: list[str] = []
@@ -115,6 +133,7 @@ def _process_job(
             output_video=output_video,
             workspace=job_output_dir,
             source_images=image_paths,
+            progress_callback=_render_progress_callback,
         )
 
         if not output_video.exists():
